@@ -22,8 +22,9 @@ module.exports = {
     if ((m.t === "submit" || m.t === "preview") && m.vid !== undefined && !Number.isFinite(Number(m.vid))) return "bad vid";
     return true;
   },
-  // page files that are the same for everyone (cached on the server to save the host's upload)
+  // page files that are the same for everyone (cached on the server to save the host's upload); never the live
+  // pictures: /img/ (drawings), /tv.jpg (the room's TV mirror for players without a TV)
   cacheable(path) {
-    return path !== "/config.json" && !path.startsWith("/img/") && !path.startsWith("/gallery");
+    return path !== "/config.json" && !path.startsWith("/img/") && !path.startsWith("/gallery") && !path.startsWith("/tv");
   },
 };
