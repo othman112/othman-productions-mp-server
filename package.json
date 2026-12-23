@@ -1,0 +1,13 @@
+{
+  "name": "othman-productions-multiplayer-server",
+  "version": "1.0.0",
+  "description": "Othman Productions Multiplayer Server: one shared WebSocket backend for all Othman Productions multiplayer games",
+  "main": "src/server.js",
+  "scripts": {
+    "start": "node src/server.js",
+    "test": "node test/run.js"
+  },
+  "engines": { "node": ">=18" },
+  "dependencies": { "ws": "^8.18.0" },
+  "license": "MIT"
+}

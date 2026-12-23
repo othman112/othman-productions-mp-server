@@ -1,0 +1,10 @@
+# Render blueprint: one free web service (HTTP + WebSocket on Render's PORT).
+services:
+  - type: web
+    name: othman-productions-mp
+    runtime: node
+    plan: free
+    region: frankfurt
+    buildCommand: npm install
+    startCommand: npm start
+    healthCheckPath: /health
