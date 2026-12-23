@@ -72,6 +72,9 @@ async function host(game, code, key) {
   BASE = `http://127.0.0.1:${srv.server.address().port}`;
 
   // ---------- basics
+  const dc = require("../games/doodle-clash");
+  ok(dc.cacheable("/style.css") && !dc.cacheable("/tv.jpg") && !dc.cacheable("/img/a.png") && !dc.cacheable("/config.json"),
+    "doodle-clash caches page files but never the live TV picture, drawings or config");
   ok((await get("/health")).body === "ok", "health check");
   const st = JSON.parse((await get("/v1/status")).body);
   ok(st.games.map((g) => g.id).join(",") === "doodle-clash,test-counter,test-relay", "games registered: " + st.games.map((g) => g.id));
