@@ -1,0 +1,129 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
+  <meta name="theme-color" content="#22102B">
+  <meta name="color-scheme" content="dark">
+  <meta name="op-base" content="__BASE__">
+  <title>شنو عذرك؟</title>
+  <link rel="preload" href="__BASE__/fonts/Lalezar-Regular.ttf" as="font" type="font/ttf" crossorigin>
+  <link rel="stylesheet" href="__BASE__/style.css">
+  <script src="__BASE__/app.js" defer></script>
+</head>
+<body>
+  <div id="banner" class="banner" hidden role="status" aria-live="polite"></div>
+  <div id="toast" class="toast" hidden role="alert"></div>
+
+  <main id="app">
+    <!-- JOIN -->
+    <section id="s-join" class="screen" hidden>
+      <header class="brand">
+        <h1 class="logo">شنو عذرك؟</h1>
+        <p class="tag">كل واحد يكتب عذر، والكل يصوّت على أحلى عذر</p>
+      </header>
+      <form id="join-form" class="panel" autocomplete="off" novalidate>
+        <label class="field">
+          <span>كود الغرفة</span>
+          <input id="join-code" class="code-input" dir="ltr" inputmode="text" autocapitalize="characters" spellcheck="false" maxlength="4" placeholder="BKMX" aria-label="كود الغرفة">
+        </label>
+        <label class="field">
+          <span>اسمك</span>
+          <input id="join-name" maxlength="20" enterkeyhint="go" placeholder="شنو اسمك؟" aria-label="اسمك">
+        </label>
+        <p id="join-error" class="form-error" role="alert" hidden></p>
+        <button id="join-btn" class="btn primary" type="submit">ادخل الغرفة</button>
+      </form>
+    </section>
+
+    <!-- MESSAGE (match in progress, connecting, replaced ...) -->
+    <section id="s-msg" class="screen" hidden>
+      <div class="panel center">
+        <div id="msg-icon" class="big-icon" aria-hidden="true">⏳</div>
+        <h2 id="msg-title" class="title"></h2>
+        <p id="msg-text" class="muted"></p>
+        <p class="muted small">الغرفة <span id="msg-code" class="code" dir="ltr"></span></p>
+        <button id="msg-btn" class="btn secondary" type="button" hidden></button>
+      </div>
+    </section>
+
+    <!-- LOBBY -->
+    <section id="s-lobby" class="screen" hidden>
+      <div class="panel center">
+        <div class="big-icon" aria-hidden="true">🎉</div>
+        <h2 class="title">إنت داخل يا <span id="lobby-me"></span>!</h2>
+        <p class="muted">الغرفة <span id="lobby-code" class="code" dir="ltr"></span></p>
+        <p id="lobby-wait" class="wait"></p>
+      </div>
+      <div class="panel">
+        <h3 class="sub">اللاعبين <span id="lobby-count" class="pill" dir="ltr"></span></h3>
+        <ul id="lobby-list" class="players"></ul>
+      </div>
+    </section>
+
+    <!-- WRITE -->
+    <section id="s-write" class="screen" hidden>
+      <div class="roundbar"><span id="w-round" class="round"></span><span id="w-secs" class="secs" dir="ltr"></span></div>
+      <div class="timer"><div id="w-timer" class="timer-fill"></div></div>
+      <figure class="scene">
+        <img id="w-img" alt="" decoding="async">
+        <figcaption id="w-ph" class="scene-ph" hidden></figcaption>
+      </figure>
+      <p id="w-prompt" class="bubble"></p>
+      <p id="w-count" class="count"></p>
+      <div id="w-sent" class="sent" hidden>
+        <p class="sent-label">✔ تم الإرسال</p>
+        <p id="w-mine" class="card mine-text"></p>
+        <p class="muted small">ننطر الباقين يكتبون…</p>
+      </div>
+      <div id="composer-spacer" class="composer-spacer"></div>
+    </section>
+
+    <!-- VOTE -->
+    <section id="s-vote" class="screen" hidden>
+      <div class="roundbar"><span id="v-round" class="round"></span><span id="v-secs" class="secs" dir="ltr"></span></div>
+      <div class="timer"><div id="v-timer" class="timer-fill"></div></div>
+      <p id="v-prompt" class="bubble small-bubble"></p>
+      <p id="v-help" class="muted center-text">اختار أحلى عذر</p>
+      <ol id="v-list" class="cards"></ol>
+      <p id="v-count" class="count"></p>
+      <div class="dock" id="v-dock">
+        <button id="v-btn" class="btn primary" type="button" disabled>ثبّت صوتك</button>
+        <p id="v-done" class="sent-label" hidden>✔ تم التصويت</p>
+      </div>
+    </section>
+
+    <!-- REVEAL -->
+    <section id="s-reveal" class="screen" hidden>
+      <div class="roundbar"><span id="r-round" class="round"></span></div>
+      <p id="r-skipped" class="panel center-text" hidden>ما وصلت أعذار كافية للتصويت هالجولة.</p>
+      <ol id="r-list" class="cards"></ol>
+      <div class="panel">
+        <h3 class="sub">النقاط</h3>
+        <ol id="r-board" class="board"></ol>
+      </div>
+      <p id="r-wait" class="wait center-text"></p>
+    </section>
+
+    <!-- FINAL -->
+    <section id="s-final" class="screen" hidden>
+      <div class="panel center">
+        <div class="big-icon" aria-hidden="true">🏆</div>
+        <h2 id="f-title" class="title"></h2>
+        <p id="f-winners" class="winners"></p>
+      </div>
+      <ol id="f-board" class="board final-board"></ol>
+      <p class="wait center-text">ننطر الهوست يبدأ ماتش ثاني…</p>
+    </section>
+  </main>
+
+  <!-- Composer lives outside the screen so it can be pinned above the keyboard. -->
+  <form id="composer" class="composer" hidden autocomplete="off">
+    <div class="composer-row">
+      <textarea id="w-text" rows="2" maxlength="400" placeholder="اكتب عذرك هني…" aria-label="عذرك" enterkeyhint="send"></textarea>
+      <button id="w-btn" class="btn primary send" type="submit">دزّ عذرك</button>
+    </div>
+    <div class="composer-meta"><span id="w-err" class="form-error inline"></span><span id="w-left" class="chars" dir="ltr">140</span></div>
+  </form>
+</body>
+</html>
