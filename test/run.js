@@ -77,7 +77,7 @@ async function host(game, code, key) {
     "doodle-clash caches page files but never the live TV picture, drawings or config");
   ok((await get("/health")).body === "ok", "health check");
   const st = JSON.parse((await get("/v1/status")).body);
-  ok(st.games.map((g) => g.id).join(",") === "doodle-clash,test-counter,test-relay", "games registered: " + st.games.map((g) => g.id));
+  ok(st.games.map((g) => g.id).join(",") === "doodle-clash,shino-othrek,test-counter,test-relay", "games registered: " + st.games.map((g) => g.id));
 
   // ---------- relay: host, join link, pages, isolation between games
   const h1 = await host("doodle-clash", "ABCD");
@@ -153,6 +153,41 @@ async function host(game, code, key) {
   ok(await until(() => a2b.msgs.some((m) => m.t === "welcome" && m.resumed === true)), "player reconnects with the seat token (resumed)");
   const st2 = JSON.parse((await get("/v1/status")).body);
   ok(!JSON.stringify(st2).includes(w1.room), "status page never shows room codes");
+
+  // ---------- mounted game (Shino Othrek): its own pages, rooms and protocol under /v1/shino-othrek/
+  const sp = await get("/v1/shino-othrek/j/BKMX");
+  ok(sp.code === 200 && sp.body.includes('content="/v1/shino-othrek"') && sp.body.includes('src="/v1/shino-othrek/app.js"') && !sp.body.includes("__BASE__"),
+    "shino-othrek: join link serves the guest page with its base path");
+  ok((await get("/v1/shino-othrek/app.js")).code === 200 && (await get("/v1/shino-othrek/style.css")).code === 200, "shino-othrek: page script + style");
+  const cardsJson = await get("/v1/shino-othrek/content/cards.json");
+  ok(cardsJson.code === 200 && JSON.parse(cardsJson.body).cards.length === 30, "shino-othrek: 30 cards");
+  const pic = await get("/v1/shino-othrek/content/art/c01.png");
+  ok(pic.code === 200 && pic.headers["content-type"] === "image/png", "shino-othrek: card picture");
+  ok((await get("/v1/shino-othrek/fonts/Cairo.ttf")).code === 200 && (await get("/v1/shino-othrek/content/ui/bg.png")).code === 200, "shino-othrek: font + background");
+  ok((await get("/v1/shino-othrek/content/../src/room.js")).code !== 200 && (await get("/v1/shino-othrek/src/room.js")).code === 404, "shino-othrek: server code is never served");
+  const sh = await sock("/v1/shino-othrek/ws");
+  sh.send(JSON.stringify({ t: "create_room", name: "عثمان" }));
+  ok(await until(() => sh.msgs.some((m) => m.t === "welcome")), "shino-othrek: host creates a room");
+  const sw = sh.msgs.find((m) => m.t === "welcome");
+  ok(/^http:\/\/127\.0\.0\.1:\d+\/v1\/shino-othrek\/j\/[A-Z]{4}$/.test(sw.join_url), "shino-othrek: QR link points at this server: " + sw.join_url);
+  const sg = [];
+  for (const name of ["سارة", "غانم"]) {
+    const g = await sock("/v1/shino-othrek/ws");
+    g.send(JSON.stringify({ t: "join", room: sw.room, name }));
+    sg.push(g);
+  }
+  ok(await until(() => sg.every((g) => g.msgs.some((m) => m.t === "welcome"))), "shino-othrek: two guests join by code");
+  sh.send(JSON.stringify({ t: "start", rounds: 5 }));
+  ok(await until(() => sh.msgs.some((m) => m.t === "state" && m.phase === "write")), "shino-othrek: match starts (write phase)");
+  const info = JSON.parse((await get("/v1/shino-othrek/api/room/" + sw.room)).body);
+  ok(info.exists === true, "shino-othrek: room info");
+  const st3 = JSON.parse((await get("/v1/status")).body).games.find((g) => g.id === "shino-othrek");
+  ok(st3 && st3.rooms === 1 && st3.players === 3 && !JSON.stringify(st3).includes(sw.room), "shino-othrek: status counts (no codes)");
+  const wrongKind = await sock("/v1/shino-othrek/play?create=1");
+  ok(await until(() => wrongKind.readyState === 3), "shino-othrek refuses the other games' endpoints");
+  const relayIso = await sock("/v1/doodle-clash/ws?r=" + sw.room);
+  ok(await until(() => relayIso.readyState === 3), "a shino-othrek code is not a doodle-clash room");
+  for (const w of [sh, ...sg]) w.close();
 
   // ---------- cleanup: idle rooms close by themselves
   const h3 = await host("test-relay", "IDLE");
