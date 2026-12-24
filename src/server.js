@@ -9,6 +9,7 @@
 //   WS   /v1/<game>/host?room=CODE[&key=K]   relay games: the game's host links its room
 //   WS   /v1/<game>/ws?r=CODE                relay games: a player's game socket
 //   WS   /v1/<game>/play?room=CODE | ?create=1   authoritative games: a player
+//   GET  /v1/<game>/...   WS /v1/<game>/ws     mounted games: the game's own pages, rooms and protocol
 //   legacy (first Doodle Clash relay):  /r/<CODE>  /host?room=  /ws?r=   ->  game "doodle-clash"
 "use strict";
 const http = require("http");
@@ -24,6 +25,11 @@ const COOKIE = "op_room";
 function start(port = cfg.PORT) {
   const games = registry.load();
   const rooms = new RoomManager(games);
+  // mounted games bring their own rooms + pages; they live under /v1/<id>/
+  const mounts = new Map();
+  for (const g of games.values()) {
+    if (g.type === "mounted") mounts.set(g.id, g.mount({ base: `/v1/${g.id}`, log: (line) => console.log(`[${g.id}] ${line}`) }));
+  }
 
   // game+room of a page request: ?g=&r= first, else the cookie set by the join link
   function target(req, url) {
@@ -63,8 +69,12 @@ function start(port = cfg.PORT) {
     }
     if (path === "/v1/status") {
       res.writeHead(200, { "Content-Type": "application/json", "Cache-Control": "no-store" });
-      return res.end(JSON.stringify({ server: "Othman Productions Multiplayer Server", version: cfg.VERSION, ...rooms.stats() }));
+      const s = rooms.stats();
+      for (const g of s.games) if (mounts.has(g.id)) Object.assign(g, mounts.get(g.id).stats());
+      return res.end(JSON.stringify({ server: "Othman Productions Multiplayer Server", version: cfg.VERSION, ...s }));
     }
+    const mm = /^\/v1\/([a-z0-9-]+)(\/.*)?$/.exec(url.pathname);
+    if (mm && mounts.has(mm[1])) return mounts.get(mm[1]).handleRequest(req, res, mm[2] || "/");
     // join link
     let m = /^\/v1\/([a-z0-9-]+)\/r\/([A-Za-z]{4,6})\/?$/.exec(path) || (/^\/r\/([A-Za-z]{4,6})\/?$/.exec(path) && [null, LEGACY_GAME, path.split("/")[2]]);
     if (m) {
@@ -108,6 +118,15 @@ function start(port = cfg.PORT) {
       kind = url.pathname.slice(1);
     }
     const game = games.get(gameId);
+    if (game && game.type === "mounted") {
+      if (kind !== "ws") return socket.destroy();
+      return wss.handleUpgrade(req, socket, head, (ws) => {
+        ws.alive = true;
+        ws.on("pong", () => { ws.alive = true; });
+        ws.on("error", () => {});
+        mounts.get(game.id).handleConnection(ws, req);
+      });
+    }
     if (!game || (kind === "play") !== (game.type === "authoritative")) return socket.destroy();
     wss.handleUpgrade(req, socket, head, (ws) => {
       ws.alive = true;
@@ -162,6 +181,7 @@ function start(port = cfg.PORT) {
   const stop = () => new Promise((resolve) => {
     clearInterval(beat);
     rooms.stop();
+    for (const mt of mounts.values()) mt.close();
     for (const ws of wss.clients) ws.terminate();
     server.close(() => resolve());
   });

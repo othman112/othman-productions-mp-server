@@ -6,7 +6,7 @@ const path = require("path");
 const cfg = require("./config");
 const { GAME_RE } = require("./util");
 
-const TYPES = ["relay", "authoritative"];
+const TYPES = ["relay", "authoritative", "mounted"];
 
 function check(m, file) {
   const where = `game module ${file}`;
@@ -14,6 +14,11 @@ function check(m, file) {
   if (!GAME_RE.test(String(m.id || ""))) throw new Error(`${where}: id must be 2-32 chars of a-z 0-9 -`);
   if (!TYPES.includes(m.type)) throw new Error(`${where}: type must be one of ${TYPES.join(", ")}`);
   if (!(m.maxPlayers > 0)) throw new Error(`${where}: maxPlayers must be > 0`);
+  if (m.type === "mounted") {
+    // A complete game server of its own (rooms, rules, guest page) served under /v1/<id>/ (see docs/ADDING_A_GAME.md).
+    if (typeof m.mount !== "function") throw new Error(`${where}: mounted games need mount()`);
+    return m;
+  }
   if (!m.messages || typeof m.messages !== "object") throw new Error(`${where}: messages {type: maxBytes} required`);
   if (m.type === "authoritative") {
     for (const fn of ["create", "join", "message"]) {
