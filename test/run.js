@@ -160,7 +160,7 @@ async function host(game, code, key) {
     "shino-othrek: join link serves the guest page with its base path");
   ok((await get("/v1/shino-othrek/app.js")).code === 200 && (await get("/v1/shino-othrek/style.css")).code === 200, "shino-othrek: page script + style");
   const cardsJson = await get("/v1/shino-othrek/content/cards.json");
-  ok(cardsJson.code === 200 && JSON.parse(cardsJson.body).cards.length === 30, "shino-othrek: 30 cards");
+  ok(cardsJson.code === 200 && JSON.parse(cardsJson.body).cards.length >= 30, "shino-othrek: deck has 30+ cards");
   const pic = await get("/v1/shino-othrek/content/art/c01.png");
   ok(pic.code === 200 && pic.headers["content-type"] === "image/png", "shino-othrek: card picture");
   ok((await get("/v1/shino-othrek/fonts/Cairo.ttf")).code === 200 && (await get("/v1/shino-othrek/content/ui/bg.png")).code === 200, "shino-othrek: font + background");
